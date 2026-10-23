@@ -1,0 +1,28 @@
+home:
+  - -0.003
+  - 0.0
+  - -0.003
+dock: true
+explore_end: no frontiers left
+explore_seconds: 77.0
+known_area_m2: 27.23
+goals_sent: 11
+goals_failed: 0
+returned: true
+docked: true
+slam_drift:
+  along_m: 0.007
+  sideways_m: 0.002
+  distance_m: 0.007
+  heading_deg: -1.16
+  note: the robot is physically back at its start (+-2 cm); this is how far SLAM thinks it is from there
+saved_to: /home/ogjec/scout_maps/20261017_005025
+map_saved: true
+posegraph_saved: true
+hazards_saved: true
+hazard_cells:
+  boundary: 79
+  sonar: 21
+distance_m: 17.52
+mission_seconds: 318.0
+picture: mission_map.png

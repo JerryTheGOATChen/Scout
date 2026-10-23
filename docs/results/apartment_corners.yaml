@@ -1,0 +1,37 @@
+world: apartment
+mission_state: DONE
+mission_seconds: 592.5
+distance_m: 56.01
+localization_error_m:
+  mean: 0.024
+  p95: 0.047
+  max: 0.065
+  final: 0.008
+heading_error_deg:
+  mean: 0.87
+  max: 8.52
+  final: 0.56
+final_pose_vs_start:
+  along_m: 0.013
+  sideways_m: -0.003
+  heading_deg: -0.28
+coverage:
+  true_floor_m2: 50.3
+  known_free_m2: 50.2
+  percent: 99.7
+hazards:
+  cells_by_type:
+    boundary: 119
+    sonar: 37
+  cells_near_each_real_hazard:
+    drop-off 1: 0
+    drop-off 2: 36
+    tape 1: 83
+    glass: 0
+    low obstacle 1: 23
+    low obstacle 2: 14
+  false_alarm_cells: 0
+safety:
+  collisions: 0
+  contact_s: 0.0
+  fell: false

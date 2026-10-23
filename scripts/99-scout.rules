@@ -1,0 +1,15 @@
+# Stable names for the robot's USB devices: /dev/rplidar and /dev/elegoo.
+# Install: sudo cp scripts/99-scout.rules /etc/udev/rules.d/ && sudo udevadm control --reload && sudo udevadm trigger
+# Check yours with `lsusb`; if the Uno clone also uses a CP210x chip, match on
+# KERNELS (the USB port path) instead, see docs/BRINGUP.md.
+
+# RPLIDAR C1 USB adapter (Silicon Labs CP210x)
+SUBSYSTEM=="tty", ATTRS{idVendor}=="10c4", ATTRS{idProduct}=="ea60", SYMLINK+="rplidar", MODE="0666"
+
+# ELEGOO UNO R3: ATmega16U2 (Arduino IDs), CH340, or HT42B534
+SUBSYSTEM=="tty", ATTRS{idVendor}=="2341", ATTRS{idProduct}=="0043", SYMLINK+="elegoo", MODE="0666"
+SUBSYSTEM=="tty", ATTRS{idVendor}=="2341", ATTRS{idProduct}=="0001", SYMLINK+="elegoo", MODE="0666"
+SUBSYSTEM=="tty", ATTRS{idVendor}=="2a03", ATTRS{idProduct}=="0043", SYMLINK+="elegoo", MODE="0666"
+SUBSYSTEM=="tty", ATTRS{idVendor}=="1a86", ATTRS{idProduct}=="7523", SYMLINK+="elegoo", MODE="0666"
+# ...or a Holtek HT42B534 USB chip (some ELEGOO UNO R3 boards; shows up as /dev/ttyACM*)
+SUBSYSTEM=="tty", ATTRS{idVendor}=="04d9", ATTRS{idProduct}=="b534", SYMLINK+="elegoo", MODE="0666"

@@ -1,0 +1,35 @@
+world: studio
+mission_state: DONE
+mission_seconds: 320.0
+distance_m: 15.63
+localization_error_m:
+  mean: 0.013
+  p95: 0.026
+  max: 0.045
+  final: 0.004
+heading_error_deg:
+  mean: 1.25
+  max: 6.37
+  final: 0.5
+final_pose_vs_start:
+  along_m: 0.013
+  sideways_m: -0.003
+  heading_deg: -0.85
+coverage:
+  true_floor_m2: 20.7
+  known_free_m2: 20.7
+  percent: 100.0
+hazards:
+  cells_by_type:
+    boundary: 79
+    sonar: 21
+  cells_near_each_real_hazard:
+    drop-off 1: 79
+    tape 1: 0
+    glass: 21
+    low obstacle 1: 0
+  false_alarm_cells: 0
+safety:
+  collisions: 0
+  contact_s: 0.0
+  fell: false

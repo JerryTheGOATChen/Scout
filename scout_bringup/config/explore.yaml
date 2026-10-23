@@ -1,0 +1,65 @@
+explorer:
+  ros__parameters:
+    costmap_topic: global_costmap/costmap
+    planner_period: 1.0
+    # utility = info * unknown m2 + size * frontier m - distance * path m - turn * rad
+    info_weight: 1.0
+    size_weight: 0.5
+    distance_weight: 1.0
+    turn_weight: 0.4
+    switch_margin: 0.8          # a new goal must beat the current one by this much
+    min_frontier_size: 0.20
+    max_frontier_length: 1.2
+    min_unknown_area: 0.08
+    max_goal_cost: 60           # costmap 0..100: keep goals out of the walls' inflation
+    goal_backoff: 0.15
+    info_radius: 1.0
+    cost_weight: 4.0            # paths through tight spots cost up to 5x their length
+    frontier_gone_radius: 0.35
+    progress_timeout: 20.0
+    min_progress: 0.15
+    blacklist_radius: 0.45
+    blacklist_duration: 300.0
+    failures_before_blacklist: 2  # Nav2 aborts; "no progress" blacklists at once
+    done_confirmations: 4
+    autostart: false            # the mission manager starts it
+
+hazard_mapper:
+  ros__parameters:
+    resolution: 0.025
+    drop_mark_half_width: 0.16  # each drop marks a 32 cm band across the path
+    # The band starts this far past the sensors that fired. It must clear the
+    # robot's own footprint (front edge + padding + half a costmap cell), or
+    # the robot is "in collision" with the hazard it just found and Nav2
+    # refuses every move, including backing away. Inflation keeps planned
+    # paths off the true edge anyway.
+    drop_edge_offset: 0.05
+    drop_mark_rows: 3
+    sonar_enabled: true
+    sonar_min_range: 0.05
+    sonar_max_range: 1.0        # only trust echoes this close for hazards
+    sonar_miss_range: 0.8
+    lidar_agree_margin: 0.15
+    sonar_cone_margin_deg: 4.0
+    sonar_promote: 3.0
+    sonar_demote: 0.8
+    load_file: ""               # hazards.yaml from an earlier run
+
+safety_supervisor:
+  ros__parameters:
+    backoff_speed: 0.07
+    backoff_distance: 0.20      # measured; room to turn around without sweeping the new band
+    event_holdoff: 1.0
+    lift_accel_threshold: 2.5
+
+mission_manager:
+  ros__parameters:
+    start_delay: 3.0
+    explore_timeout: 1200.0
+    return_home: true
+    dock: auto                  # auto: dock if the car starts on its tape strip
+    save_dir: ~/scout_maps
+    dock_strip_length: 0.55
+    predock_distance: 0.40
+    dock_speed: 0.05
+    line_sensor_x: 0.10         # = line_sensors.x in geometry.yaml

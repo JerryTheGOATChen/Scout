@@ -1,0 +1,122 @@
+<?xml version="1.0"?>
+<!-- ELEGOO Smart Robot Car + Raspberry Pi 5 + RPLIDAR C1. Every dimension
+     comes from config/geometry.yaml. -->
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro" name="scout">
+  <xacro:arg name="geometry" default="$(find scout_description)/config/geometry.yaml"/>
+  <xacro:property name="g" value="${xacro.load_yaml('$(arg geometry)')}"/>
+  <xacro:property name="w" value="${g['wheel']}"/>
+  <xacro:property name="c" value="${g['chassis']}"/>
+  <xacro:property name="l" value="${g['lidar']}"/>
+  <xacro:property name="i" value="${g['imu']}"/>
+  <xacro:property name="s" value="${g['sonar']}"/>
+  <xacro:property name="ir" value="${g['line_sensors']}"/>
+  <xacro:property name="cs" value="${g['corner_sensors']}"/>
+
+  <material name="acrylic"><color rgba="0.85 0.85 0.95 0.6"/></material>
+  <material name="yellow"><color rgba="0.95 0.75 0.1 1"/></material>
+  <material name="black"><color rgba="0.1 0.1 0.1 1"/></material>
+  <material name="blue"><color rgba="0.1 0.3 0.8 1"/></material>
+  <material name="green"><color rgba="0.1 0.6 0.2 1"/></material>
+
+  <link name="base_footprint"/>
+
+  <link name="base_link">
+    <visual>
+      <origin xyz="0 0 ${c['z_bottom'] + c['height'] / 2 - w['radius']}"/>
+      <geometry><box size="${c['length']} ${c['width']} ${c['height']}"/></geometry>
+      <material name="acrylic"/>
+    </visual>
+  </link>
+  <joint name="base_joint" type="fixed">
+    <parent link="base_footprint"/>
+    <child link="base_link"/>
+    <origin xyz="0 0 ${w['radius']}"/>
+  </joint>
+
+  <xacro:macro name="wheel" params="name x y">
+    <link name="${name}_wheel">
+      <visual>
+        <origin rpy="${pi / 2} 0 0"/>
+        <geometry><cylinder radius="${w['radius']}" length="${w['width']}"/></geometry>
+        <material name="yellow"/>
+      </visual>
+    </link>
+    <joint name="${name}_wheel_joint" type="fixed">
+      <parent link="base_link"/>
+      <child link="${name}_wheel"/>
+      <origin xyz="${x} ${y} 0"/>
+    </joint>
+  </xacro:macro>
+  <xacro:wheel name="front_left" x="${w['wheelbase'] / 2}" y="${w['track'] / 2}"/>
+  <xacro:wheel name="front_right" x="${w['wheelbase'] / 2}" y="${-w['track'] / 2}"/>
+  <xacro:wheel name="rear_left" x="${-w['wheelbase'] / 2}" y="${w['track'] / 2}"/>
+  <xacro:wheel name="rear_right" x="${-w['wheelbase'] / 2}" y="${-w['track'] / 2}"/>
+
+  <!-- RPLIDAR C1: frame at the scan plane, named "laser" like the driver's default -->
+  <link name="laser">
+    <visual>
+      <origin xyz="0 0 -0.02"/>
+      <geometry><cylinder radius="0.028" length="0.041"/></geometry>
+      <material name="black"/>
+    </visual>
+  </link>
+  <joint name="laser_joint" type="fixed">
+    <parent link="base_footprint"/>
+    <child link="laser"/>
+    <origin xyz="${l['x']} ${l['y']} ${l['z']}" rpy="0 0 ${l['yaw']}"/>
+  </joint>
+
+  <link name="imu_link">
+    <visual>
+      <geometry><box size="0.02 0.016 0.003"/></geometry>
+      <material name="blue"/>
+    </visual>
+  </link>
+  <joint name="imu_joint" type="fixed">
+    <parent link="base_footprint"/>
+    <child link="imu_link"/>
+    <origin xyz="${i['x']} ${i['y']} ${i['z']}" rpy="${i['roll']} ${i['pitch']} ${i['yaw']}"/>
+  </joint>
+
+  <!-- Ultrasonic on its servo. base_bridge broadcasts sonar_mount -> sonar_link
+       with the servo angle of every ping, so this joint has no joint_states. -->
+  <link name="sonar_mount"/>
+  <joint name="sonar_mount_joint" type="fixed">
+    <parent link="base_footprint"/>
+    <child link="sonar_mount"/>
+    <origin xyz="${s['x']} ${s['y']} ${s['z']}"/>
+  </joint>
+  <link name="sonar_link">
+    <visual>
+      <origin xyz="${s['face_offset'] / 2} 0 0"/>
+      <geometry><box size="0.012 0.045 0.02"/></geometry>
+      <material name="blue"/>
+    </visual>
+  </link>
+  <joint name="sonar_pan_joint" type="revolute">
+    <parent link="sonar_mount"/>
+    <child link="sonar_link"/>
+    <axis xyz="0 0 1"/>
+    <limit lower="-1.4" upper="1.4" effort="0.2" velocity="6.0"/>
+  </joint>
+
+  <!-- the three line sensors, looking down -->
+  <xacro:macro name="line_sensor" params="name x:=${ir['x']} y z:=${ir['z']}">
+    <link name="ir_${name}_link">
+      <visual>
+        <geometry><box size="0.006 0.006 0.004"/></geometry>
+        <material name="green"/>
+      </visual>
+    </link>
+    <joint name="ir_${name}_joint" type="fixed">
+      <parent link="base_footprint"/>
+      <child link="ir_${name}_link"/>
+      <origin xyz="${x} ${y} ${z}"/>
+    </joint>
+  </xacro:macro>
+  <xacro:line_sensor name="left" y="${ir['spacing']}"/>
+  <xacro:line_sensor name="middle" y="0"/>
+  <xacro:line_sensor name="right" y="${-ir['spacing']}"/>
+  <xacro:line_sensor name="corner_left" x="${cs['x']}" y="${cs['y']}" z="${cs['z']}"/>
+  <xacro:line_sensor name="corner_right" x="${cs['x']}" y="${-cs['y']}" z="${cs['z']}"/>
+</robot>

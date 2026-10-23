@@ -1,0 +1,6 @@
+# Save something into a directory (created if missing).
+string directory
+---
+bool success
+string message
+string path      # what was written

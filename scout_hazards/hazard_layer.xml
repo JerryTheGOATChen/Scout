@@ -1,0 +1,5 @@
+<library path="scout_hazard_layer">
+  <class type="scout_hazards::HazardLayer" base_class_type="nav2_costmap_2d::Layer">
+    <description>Marks remembered hazards (drop-offs, tape, glass, low obstacles) as lethal.</description>
+  </class>
+</library>

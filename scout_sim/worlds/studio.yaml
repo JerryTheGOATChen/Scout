@@ -1,0 +1,25 @@
+# Small test room (6 x 4.5 m) with one of each hazard; explores in a few minutes.
+#   glass        lidar sees through it into the right half
+#   drop-off     a hole right in the way across the right half (stairs down)
+#   low box      below the lidar plane, in the middle of the room
+#   tape         no-go line across a nook with a cabinet hiding its back
+name: studio
+start: [1.0, 1.2, 0]        # x, y, yaw (deg); the dock strip is laid under the car
+walls:
+  - [[0, 0], [6, 0], [6, 4.5], [0, 4.5], [0, 0]]
+  - [[3.5, 4.5], [3.5, 2.6]]           # partition; the gap below it leads right
+  - [[2.2, 3.6], [2.2, 4.5]]           # side of the taped-off nook
+  - [[4.6, 4.5], [4.6, 3.6]]           # stub walls on the right make pockets to explore
+  - [[6.0, 2.0], [5.4, 2.0]]
+boxes:                                  # cx, cy, length, width, yaw
+  - [0.9, 4.1, 1.4, 0.6, 0]            # sofa
+  - [2.85, 4.2, 0.6, 0.3, 0]           # cabinet inside the nook
+  - [5.0, 0.6, 0.8, 0.5, 0]            # table, right side
+glass:
+  - [[3.5, 0.0], [3.5, 1.4]]
+low_obstacles:
+  - [[2.05, 2.45], [2.35, 2.45], [2.35, 2.7], [2.05, 2.7]]
+cliffs:                                 # a stairwell hole across the right half
+  - [[4.2, 1.6], [5.0, 1.6], [5.0, 3.0], [4.2, 3.0]]
+tape:
+  - {points: [[2.2, 3.6], [3.5, 3.6]], width: 0.048}

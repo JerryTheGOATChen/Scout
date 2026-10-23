@@ -1,0 +1,7 @@
+# Source dependencies: vcs import src < scout.repos   (from the workspace root)
+# rplidar_ros from apt (2.1.0) predates RPLIDAR C1 support; the ros2 branch has it.
+repositories:
+  rplidar_ros:
+    type: git
+    url: https://github.com/Slamtec/rplidar_ros.git
+    version: ros2

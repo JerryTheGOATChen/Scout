@@ -1,0 +1,182 @@
+{
+  "configById": {
+    "3D!map": {
+      "followTf": "base_footprint",
+      "followMode": "follow-position",
+      "cameraState": {
+        "perspective": false,
+        "distance": 9,
+        "phi": 0,
+        "thetaOffset": 90,
+        "targetOffset": [
+          0,
+          0,
+          0
+        ],
+        "fovy": 45,
+        "near": 0.01,
+        "far": 200
+      },
+      "scene": {
+        "enableStats": false,
+        "backgroundColor": "#11171b",
+        "transforms": {
+          "showLabel": false
+        }
+      },
+      "transforms": {
+        "frame:sonar_link": {
+          "visible": true
+        }
+      },
+      "topics": {
+        "/scan": {
+          "visible": true,
+          "colorField": "intensity",
+          "colorMode": "colormap",
+          "colorMap": "turbo",
+          "minValue": 2,
+          "maxValue": 50,
+          "pointSize": 4,
+          "pointShape": "circle",
+          "decayTime": 0.3
+        },
+        "/map": {
+          "visible": true,
+          "frameLocked": false,
+          "alpha": 0.9
+        },
+        "/global_costmap/costmap": {
+          "visible": false
+        },
+        "/local_costmap/costmap": {
+          "visible": true,
+          "alpha": 0.35
+        },
+        "/hazards/markers": {
+          "visible": true
+        },
+        "/explore/frontiers": {
+          "visible": true
+        },
+        "/plan": {
+          "visible": true,
+          "type": "line",
+          "lineWidth": 0.04,
+          "gradient": [
+            "#2fbf71",
+            "#2fbf71"
+          ]
+        },
+        "/sonar/range": {
+          "visible": true
+        },
+        "/sim/world": {
+          "visible": false
+        }
+      },
+      "layers": {
+        "grid": {
+          "visible": true,
+          "frameId": "map",
+          "size": 20,
+          "divisions": 20,
+          "lineWidth": 1,
+          "color": "#2a343a",
+          "layerId": "foxglove.Grid"
+        }
+      },
+      "publish": {
+        "type": "pose",
+        "poseTopic": "/goal_pose"
+      },
+      "imageMode": {}
+    },
+    "3D!lidar": {
+      "followTf": "base_footprint",
+      "followMode": "follow-pose",
+      "cameraState": {
+        "perspective": false,
+        "distance": 3.5,
+        "phi": 0,
+        "thetaOffset": 90,
+        "targetOffset": [
+          0.8,
+          0,
+          0
+        ],
+        "fovy": 45,
+        "near": 0.01,
+        "far": 50
+      },
+      "scene": {
+        "enableStats": false,
+        "backgroundColor": "#0b0f12"
+      },
+      "topics": {
+        "/scan": {
+          "visible": true,
+          "colorField": "intensity",
+          "colorMode": "colormap",
+          "colorMap": "turbo",
+          "minValue": 2,
+          "maxValue": 50,
+          "pointSize": 5,
+          "pointShape": "circle",
+          "decayTime": 0
+        },
+        "/sonar/range": {
+          "visible": true
+        },
+        "/hazards/markers": {
+          "visible": false
+        },
+        "/map": {
+          "visible": false
+        }
+      },
+      "layers": {
+        "grid": {
+          "visible": true,
+          "frameId": "base_footprint",
+          "size": 6,
+          "divisions": 12,
+          "lineWidth": 1,
+          "color": "#26323a",
+          "layerId": "foxglove.Grid"
+        }
+      },
+      "imageMode": {}
+    },
+    "RawMessages!mission": {
+      "topicPath": "/mission/status",
+      "diffEnabled": false,
+      "expansion": "all"
+    },
+    "RawMessages!base": {
+      "topicPath": "/base/state",
+      "diffEnabled": false,
+      "expansion": "all"
+    }
+  },
+  "globalVariables": {},
+  "userNodes": {},
+  "playbackConfig": {
+    "speed": 1
+  },
+  "layout": {
+    "direction": "row",
+    "splitPercentage": 64,
+    "first": "3D!map",
+    "second": {
+      "direction": "column",
+      "splitPercentage": 55,
+      "first": "3D!lidar",
+      "second": {
+        "direction": "row",
+        "first": "RawMessages!mission",
+        "second": "RawMessages!base"
+      }
+    }
+  }
+}

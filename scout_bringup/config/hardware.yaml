@@ -1,0 +1,75 @@
+# Drivers on the Pi. The values marked CALIBRATE come from the bring-up
+# steps in docs/BRINGUP.md; the rest rarely need touching.
+
+base_bridge:
+  ros__parameters:
+    port: /dev/elegoo            # udev symlink (scripts/99-scout.rules)
+    baud: 115200
+    control_rate: 50.0
+    cmd_timeout: 0.3             # stop if /cmd_vel goes quiet this long
+
+    # Motor model: CALIBRATE with `ros2 run scout_base motor_calibration`
+    left_deadband: 60.0          # PWM where the wheels start turning
+    left_gain: 0.0022            # m/s per PWM above the deadband
+    right_deadband: 60.0
+    right_gain: 0.0022
+    track_width: 0.20            # effective, for turning (skid steer: > wheel track)
+    turn_boost_pwm: 25.0         # extra PWM to start an in-place turn
+    max_pwm: 230
+
+    # Heading loop: corrects the two sides running at different speeds. With no
+    # IMU (the stock V2/V3 car) it measures the turn rate with the lidar and only
+    # slowly trims the left/right mismatch; with an IMU (imu:=true) it uses the
+    # gyro with the faster yaw_kp / yaw_ki.
+    yaw_feedback: true
+    yaw_feedback_source: auto    # auto, imu, odom or none
+    yaw_ki_odom: 0.5
+    yaw_kp: 1.5
+    yaw_ki: 3.0
+
+    # Firmware settings, sent to the Uno on every connect (and when changed live)
+    motor_flags: 0               # CALIBRATE: `scout_hw wheels` prints this
+    watchdog_ms: 300
+    ramp_pwm_per_s: 1500
+    ir_reflex: true              # stop at drop-offs (keep this on!)
+    ir_dark_level: 0             # CALIBRATE (V2/V3): `scout_hw ir` prints this
+    ir_line_threshold: 250       # CALIBRATE (V4)
+    ir_void_threshold: 950       # CALIBRATE (V4)
+    ir_debounce_ms: 4
+    corner_dark_level: 1         # optional corner modules (TCRT5000: 1)
+    sonar_stop_mm: 60
+    servo_center: 90             # CALIBRATE: servo command that points the sonar straight
+    servo_sign: 1                # -1 if a bigger servo command turns it right
+    creep_pwm: 130
+
+    # Sonar sweep: +-45 deg in 15 deg steps, recentred toward where the car turns
+    sweep_center_deg: 0
+    sweep_half_width_deg: 45
+    sweep_step_deg: 15
+    sweep_follow_turns: true
+    sonar_fov: 0.26              # HC-SR04 ~15 deg
+    sonar_max_range: 2.0
+
+# Only with `robot.launch.py imu:=true`, for a robot that has an I2C IMU wired
+# to the Pi (MPU-6050/6500/9250 or ICM-20948). The stock ELEGOO V2/V3 car has none.
+imu_node:
+  ros__parameters:
+    i2c_bus: 1                   # GPIO2 (SDA, pin 3) / GPIO3 (SCL, pin 5)
+    address: 0                   # 0 = find it at 0x68 or 0x69
+    rate_hz: 100.0
+    frame_id: imu_link
+    gyro_range_dps: 500
+    accel_range_g: 4
+    dlpf: 3
+    calibration_seconds: 2.0     # keep the robot still at startup
+    gyro_noise_std: 0.015        # rad/s; sets how much the EKF trusts the gyro
+
+rplidar_node:
+  ros__parameters:
+    channel_type: serial
+    serial_port: /dev/rplidar
+    serial_baudrate: 460800      # the C1's rate (A1 is 115200)
+    frame_id: laser
+    inverted: false
+    angle_compensate: true
+    scan_mode: Standard

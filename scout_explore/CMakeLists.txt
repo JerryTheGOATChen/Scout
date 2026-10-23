@@ -1,0 +1,40 @@
+cmake_minimum_required(VERSION 3.8)
+project(scout_explore)
+
+if(CMAKE_COMPILER_IS_GNUCXX OR CMAKE_CXX_COMPILER_ID MATCHES "Clang")
+  add_compile_options(-Wall -Wextra -Wpedantic)
+endif()
+if(NOT CMAKE_BUILD_TYPE)
+  set(CMAKE_BUILD_TYPE Release)
+endif()
+set(CMAKE_CXX_STANDARD 17)
+
+find_package(ament_cmake REQUIRED)
+find_package(rclcpp REQUIRED)
+find_package(rclcpp_action REQUIRED)
+find_package(nav2_msgs REQUIRED)
+find_package(nav_msgs REQUIRED)
+find_package(map_msgs REQUIRED)
+find_package(geometry_msgs REQUIRED)
+find_package(sensor_msgs REQUIRED)
+find_package(visualization_msgs REQUIRED)
+find_package(std_srvs REQUIRED)
+find_package(tf2_ros REQUIRED)
+find_package(scout_interfaces REQUIRED)
+
+include_directories(include)
+add_library(frontier_search STATIC src/frontier_search.cpp)
+
+add_executable(explorer src/explorer_node.cpp)
+target_link_libraries(explorer frontier_search)
+ament_target_dependencies(explorer rclcpp rclcpp_action nav2_msgs nav_msgs map_msgs
+  geometry_msgs sensor_msgs visualization_msgs std_srvs tf2_ros scout_interfaces)
+install(TARGETS explorer DESTINATION lib/${PROJECT_NAME})
+
+if(BUILD_TESTING)
+  find_package(ament_cmake_gtest REQUIRED)
+  ament_add_gtest(test_frontier_search test/test_frontier_search.cpp)
+  target_link_libraries(test_frontier_search frontier_search)
+endif()
+
+ament_package()

@@ -1,0 +1,56 @@
+# Where everything is on YOUR car, in meters. Measure once with a ruler.
+#
+# Origin: base_footprint, on the floor under the middle of the four wheels
+# (a skid-steer car turns about this point). x forward, y left, z up.
+# Every launch file reads this file: the URDF, the Nav2 footprint and the
+# simulator all come from here, so nothing else needs editing.
+#
+# Defaults are for an ELEGOO Smart Robot Car V3.0 (216 x 151 x 133 mm box spec)
+# with the lidar on a new top plate.
+
+wheel:
+  radius: 0.0325
+  width: 0.026
+  wheelbase: 0.120     # front axle to rear axle
+  track: 0.125         # left wheel center to right wheel center
+
+chassis:               # the acrylic plates (only drawn, not used for planning)
+  length: 0.216
+  width: 0.100
+  height: 0.060
+  z_bottom: 0.018
+
+footprint:             # outline Nav2 keeps clear of obstacles: include the wheels,
+  length: 0.230        # the sonar and anything that sticks out
+  width: 0.160
+  x_offset: 0.005      # center of the outline relative to base_footprint
+
+lidar:                 # center of the RPLIDAR C1, at the height of its scan plane
+  x: -0.010
+  y: 0.0
+  z: 0.170
+  yaw: 0.0             # 3.14159 if things in front show up behind (docs/BRINGUP.md)
+
+imu:                   # the chip; roll/pitch/yaw = how the board is mounted
+  x: 0.0
+  y: 0.0
+  z: 0.075
+  roll: 0.0
+  pitch: 0.0
+  yaw: 0.0
+
+sonar:                 # servo axis of the ultrasonic sensor
+  x: 0.085
+  y: 0.0
+  z: 0.090
+  face_offset: 0.012   # transducer face ahead of the servo axis
+
+line_sensors:          # the three IR line sensors under the front edge
+  x: 0.100
+  z: 0.010
+  spacing: 0.018       # left/right sensor offset from the middle one
+
+corner_sensors:        # OPTIONAL extra drop-off sensors at the front corners
+  x: 0.100             # (docs/HARDWARE.md): ahead of the front wheels AND a bit
+  y: 0.075             # outboard of them (in line with the wheels' outer faces), so
+  z: 0.010             # they lead the wheels sideways too. Left at +y, right at -y.

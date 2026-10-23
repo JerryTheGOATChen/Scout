@@ -1,0 +1,38 @@
+# 10 x 7 m apartment: living room (start), kitchen behind a glass wall,
+# hallway with an open stair opening along one side (no railing), bedroom,
+# an office closed off with tape, and a stair hall at the end.
+name: apartment
+start: [1.2, 1.8, 0]
+walls:
+  - [[0, 0], [10, 0], [10, 7], [0, 7], [0, 0]]
+  # living | hallway | kitchen, doors at x 1.8-2.7 and x 5.8-6.6
+  - [[0, 3.0], [1.8, 3.0]]
+  - [[2.7, 3.0], [5.8, 3.0]]
+  - [[6.6, 3.0], [10, 3.0]]
+  # hallway | bedroom, office; bedroom door x 1.0-1.9, office door x 4.6-5.4
+  - [[0, 4.4], [1.0, 4.4]]
+  - [[1.9, 4.4], [4.6, 4.4]]
+  - [[5.4, 4.4], [7.0, 4.4]]
+  - [[4.0, 4.4], [4.0, 7.0]]           # bedroom | office
+  - [[7.0, 4.4], [7.0, 7.0]]           # office | stair hall (open to the hallway)
+  # living | kitchen: solid ends, glass in the middle
+  - [[5.5, 0.0], [5.5, 1.2]]
+  - [[5.5, 2.8], [5.5, 3.0]]
+boxes:
+  - [1.4, 0.45, 1.6, 0.6, 0]           # sofa
+  - [3.8, 2.4, 1.0, 0.6, 0]            # sideboard
+  - [7.9, 1.5, 1.2, 0.6, 0]            # kitchen island
+  - [9.7, 1.5, 0.6, 2.0, 0]            # kitchen counter
+  - [9.5, 4.8, 0.8, 0.5, 0]            # shoe cabinet in the stair hall
+  - [1.6, 6.1, 1.4, 1.8, 0]            # bed
+  - [5.5, 6.6, 1.2, 0.5, 0]            # office desk
+glass:
+  - [[5.5, 1.2], [5.5, 2.8]]
+low_obstacles:
+  - [[3.0, 1.2], [3.35, 1.2], [3.35, 1.45], [3.0, 1.45]]   # storage box
+  - [[3.0, 5.0], [3.5, 5.0], [3.5, 5.4], [3.0, 5.4]]       # pet bed
+cliffs:
+  - [[7.2, 3.0], [9.0, 3.0], [9.0, 3.65], [7.2, 3.65]]     # stair opening along the hallway
+  - [[8.4, 5.4], [9.8, 5.4], [9.8, 6.8], [8.4, 6.8]]       # stairwell in the stair hall
+tape:
+  - {points: [[4.5, 4.25], [5.5, 4.25]], width: 0.048}     # keep out of the office

@@ -1,0 +1,247 @@
+# Nav2 for a ~1.2 kg skid-steer car with TT gear motors and no encoders.
+# Slow (0.18 m/s), never reverses on its own, never spins to recover.
+# The footprint below is replaced at launch from scout_description/config/geometry.yaml.
+
+bt_navigator:
+  ros__parameters:
+    global_frame: map
+    robot_base_frame: base_footprint
+    odom_topic: /odometry/filtered
+    bt_loop_duration: 10
+    default_server_timeout: 20
+    wait_for_service_timeout: 1000
+    action_server_result_timeout: 900.0
+    navigators: ["navigate_to_pose", "navigate_through_poses"]
+    navigate_to_pose:
+      plugin: "nav2_bt_navigator::NavigateToPoseNavigator"
+    navigate_through_poses:
+      plugin: "nav2_bt_navigator::NavigateThroughPosesNavigator"
+    default_nav_to_pose_bt_xml: ""   # set by nav.launch.py (behavior_trees/scout_navigate.xml)
+    error_code_names:
+      - compute_path_error_code
+      - follow_path_error_code
+
+controller_server:
+  ros__parameters:
+    controller_frequency: 15.0
+    costmap_update_timeout: 0.30
+    min_x_velocity_threshold: 0.001
+    min_y_velocity_threshold: 0.5
+    min_theta_velocity_threshold: 0.001
+    failure_tolerance: 0.5
+    progress_checker_plugins: ["progress_checker"]
+    goal_checker_plugins: ["general_goal_checker", "precise_goal_checker"]
+    controller_plugins: ["FollowPath"]
+    use_realtime_priority: false
+
+    progress_checker:
+      plugin: "nav2_controller::SimpleProgressChecker"
+      required_movement_radius: 0.25
+      movement_time_allowance: 15.0
+    general_goal_checker:          # exploration: get close, any heading
+      stateful: True
+      plugin: "nav2_controller::SimpleGoalChecker"
+      xy_goal_tolerance: 0.20
+      yaw_goal_tolerance: 6.28
+    precise_goal_checker:          # dock approach: the strip and line following do the rest
+      stateful: True
+      plugin: "nav2_controller::SimpleGoalChecker"
+      xy_goal_tolerance: 0.05
+      yaw_goal_tolerance: 0.12
+
+    FollowPath:
+      plugin: "nav2_regulated_pure_pursuit_controller::RegulatedPurePursuitController"
+      desired_linear_vel: 0.18
+      lookahead_dist: 0.35
+      min_lookahead_dist: 0.20
+      max_lookahead_dist: 0.60
+      lookahead_time: 1.5
+      rotate_to_heading_angular_vel: 0.9
+      transform_tolerance: 0.2
+      use_velocity_scaled_lookahead_dist: false
+      min_approach_linear_velocity: 0.04
+      approach_velocity_scaling_dist: 0.40
+      use_collision_detection: true
+      max_allowed_time_to_collision_up_to_carrot: 1.0
+      use_regulated_linear_velocity_scaling: true
+      use_cost_regulated_linear_velocity_scaling: true
+      regulated_linear_scaling_min_radius: 0.6
+      regulated_linear_scaling_min_speed: 0.07
+      use_fixed_curvature_lookahead: false
+      curvature_lookahead_dist: 0.4
+      use_rotate_to_heading: true
+      rotate_to_heading_min_angle: 0.6
+      allow_reversing: false
+      max_angular_accel: 2.5
+      max_robot_pose_search_dist: 10.0
+      interpolate_curvature_after_goal: false
+      cost_scaling_dist: 0.3
+      cost_scaling_gain: 1.0
+      inflation_cost_scaling_factor: 4.0  # = local costmap cost_scaling_factor
+
+local_costmap:
+  local_costmap:
+    ros__parameters:
+      update_frequency: 5.0
+      publish_frequency: 2.0
+      initial_transform_timeout: 60.0  # wait for SLAM's first map->odom at startup
+      global_frame: odom
+      robot_base_frame: base_footprint
+      rolling_window: true
+      width: 3
+      height: 3
+      resolution: 0.05
+      footprint: "[[0.12, 0.08], [0.12, -0.08], [-0.11, -0.08], [-0.11, 0.08]]"
+      footprint_padding: 0.02        # tracking isn't precise without encoders
+      # No raw sonar layer here: Nav2's RangeSensorLayer paints each echo as a
+      # 15-degree arc, and off a corner that arc lands in free space right in
+      # the robot's path (it got stuck in tight spots in simulation). The
+      # sonar reaches Nav2 through the hazard layer (checked against the lidar,
+      # repeated) and the collision monitor instead.
+      plugins: ["obstacle_layer", "hazard_layer", "inflation_layer"]
+      obstacle_layer:
+        plugin: "nav2_costmap_2d::ObstacleLayer"
+        enabled: True
+        observation_sources: scan
+        scan:
+          topic: /scan
+          data_type: "LaserScan"
+          marking: True
+          clearing: True
+          inf_is_valid: True          # C1: no return = free to max range
+          raytrace_max_range: 4.0
+          obstacle_max_range: 3.5
+          max_obstacle_height: 2.0
+      hazard_layer:                   # remembered drop-offs, tape, glass
+        plugin: "scout_hazards::HazardLayer"
+        enabled: True
+        topic: /hazards/cloud
+      inflation_layer:
+        plugin: "nav2_costmap_2d::InflationLayer"
+        inflation_radius: 0.30
+        cost_scaling_factor: 4.0
+      always_send_full_costmap: True
+
+global_costmap:
+  global_costmap:
+    ros__parameters:
+      update_frequency: 1.0
+      publish_frequency: 1.0
+      initial_transform_timeout: 60.0
+      global_frame: map
+      robot_base_frame: base_footprint
+      resolution: 0.05
+      track_unknown_space: true
+      footprint: "[[0.12, 0.08], [0.12, -0.08], [-0.11, -0.08], [-0.11, 0.08]]"
+      footprint_padding: 0.02        # tracking isn't precise without encoders
+      plugins: ["static_layer", "obstacle_layer", "hazard_layer", "inflation_layer"]
+      static_layer:
+        plugin: "nav2_costmap_2d::StaticLayer"
+        map_subscribe_transient_local: True
+      obstacle_layer:
+        plugin: "nav2_costmap_2d::ObstacleLayer"
+        enabled: True
+        observation_sources: scan
+        scan:
+          topic: /scan
+          data_type: "LaserScan"
+          marking: True
+          clearing: True
+          inf_is_valid: True
+          raytrace_max_range: 4.0
+          obstacle_max_range: 3.5
+          max_obstacle_height: 2.0
+      hazard_layer:
+        plugin: "scout_hazards::HazardLayer"
+        enabled: True
+        topic: /hazards/cloud
+      inflation_layer:
+        # wide and slowly decaying: a 35 cm gap is technically passable for a
+        # 16 cm car, but it wedged itself in one in simulation. This makes the
+        # planner pay for tight gaps and take the open route when there is one.
+        plugin: "nav2_costmap_2d::InflationLayer"
+        inflation_radius: 0.40
+        cost_scaling_factor: 3.0
+      always_send_full_costmap: True
+
+planner_server:
+  ros__parameters:
+    expected_planner_frequency: 5.0
+    planner_plugins: ["GridBased"]
+    costmap_update_timeout: 1.0
+    GridBased:
+      plugin: "nav2_navfn_planner::NavfnPlanner"
+      tolerance: 0.3
+      use_astar: true
+      allow_unknown: true
+
+behavior_server:
+  ros__parameters:
+    local_costmap_topic: local_costmap/costmap_raw
+    global_costmap_topic: global_costmap/costmap_raw
+    local_footprint_topic: local_costmap/published_footprint
+    global_footprint_topic: global_costmap/published_footprint
+    cycle_frequency: 10.0
+    behavior_plugins: ["spin", "backup", "drive_on_heading", "wait"]
+    spin:
+      plugin: "nav2_behaviors::Spin"
+    backup:
+      plugin: "nav2_behaviors::BackUp"
+    drive_on_heading:
+      plugin: "nav2_behaviors::DriveOnHeading"
+    wait:
+      plugin: "nav2_behaviors::Wait"
+    local_frame: odom
+    global_frame: map
+    robot_base_frame: base_footprint
+    transform_tolerance: 0.2
+    simulate_ahead_time: 2.0
+    max_rotational_vel: 1.0
+    min_rotational_vel: 0.4
+    rotational_acc_lim: 3.2
+
+velocity_smoother:
+  ros__parameters:
+    smoothing_frequency: 20.0
+    scale_velocities: False
+    feedback: "OPEN_LOOP"            # no encoders, and the EKF already lags a little
+    max_velocity: [0.22, 0.0, 1.2]
+    min_velocity: [-0.12, 0.0, -1.2]
+    max_accel: [0.6, 0.0, 2.5]
+    max_decel: [-1.0, 0.0, -3.0]
+    odom_topic: "odometry/filtered"
+    odom_duration: 0.1
+    deadband_velocity: [0.0, 0.0, 0.0]
+    velocity_timeout: 1.0
+
+collision_monitor:
+  ros__parameters:
+    base_frame_id: "base_footprint"
+    odom_frame_id: "odom"
+    cmd_vel_in_topic: "cmd_vel_mux"   # after twist_mux: guards teleop too
+    cmd_vel_out_topic: "cmd_vel"
+    state_topic: "collision_monitor_state"
+    transform_tolerance: 0.3
+    source_timeout: 1.0
+    base_shift_correction: True
+    stop_pub_timeout: 2.0
+    polygons: ["FootprintApproach"]
+    FootprintApproach:
+      type: "polygon"
+      action_type: "approach"
+      footprint_topic: "/local_costmap/published_footprint"
+      time_before_collision: 1.0
+      simulation_time_step: 0.1
+      min_points: 3
+      visualize: False
+      enabled: True
+    observation_sources: ["scan", "sonar"]
+    scan:
+      type: "scan"
+      topic: "scan"
+      enabled: True
+    sonar:
+      type: "range"
+      topic: "sonar/range"
+      obstacles_angle: 0.1
+      enabled: True

@@ -1,0 +1,65 @@
+# Odometry without wheel encoders:
+#   laser_odometry  scan matching -> body velocity and turn rate (the main source)
+#   imu             gyro yaw rate, only with robot.launch.py imu:=true (the stock
+#                   ELEGOO V2/V3 car has no IMU; the launch file adds imu0 then)
+#   base/odom_cmd   what the applied PWM should do: a deliberately weak prior
+#                   that only matters when scan matching can't tell (a long
+#                   featureless corridor). Trusting it more made the simulated
+#                   square-drive test 3x worse: open-loop PWM is a poor speedometer.
+# fused by robot_localization into odom -> base_footprint.
+
+laser_odometry:
+  ros__parameters:
+    base_frame: base_footprint
+    range_min: 0.15
+    range_max: 10.0
+    voxel_size: 0.02
+    keyframe_distance: 0.15
+    keyframe_angle: 0.20
+    deskew: true
+    scan_index_time_reversed: true   # rplidar_ros: newest beam at index 0
+    icp_max_iterations: 30
+    yaw_rate_std_floor: 0.01     # rad/s: the scan matcher is the robot's turn-rate sensor
+    velocity_std_floor: 0.015
+
+ekf_filter_node:
+  ros__parameters:
+    frequency: 30.0
+    sensor_timeout: 0.25
+    two_d_mode: true
+    publish_tf: true
+    map_frame: map
+    odom_frame: odom
+    base_link_frame: base_footprint
+    world_frame: odom
+    # scans arrive ~0.1 s late (stamped at the start of the sweep): re-run the
+    # filter from that time instead of dropping them
+    smooth_lagged_data: true
+    history_length: 1.0
+    print_diagnostics: true
+
+    #            x      y      z      roll   pitch  yaw    vx     vy     vz     vroll  vpitch vyaw   ax     ay     az
+    odom0: /odom_laser
+    odom0_config: [false, false, false, false, false, false, true,  true,  false, false, false, true,  false, false, false]
+    odom0_queue_size: 5
+    odom0_differential: false
+
+    odom1: /base/odom_cmd
+    odom1_config: [false, false, false, false, false, false, true,  true,  false, false, false, false, false, false, false]
+    odom1_queue_size: 10
+
+    process_noise_covariance: [0.01, 0.0,  0.0,  0.0,  0.0,  0.0,  0.0,   0.0,   0.0,  0.0,  0.0,  0.0,  0.0,  0.0,  0.0,
+                               0.0,  0.01, 0.0,  0.0,  0.0,  0.0,  0.0,   0.0,   0.0,  0.0,  0.0,  0.0,  0.0,  0.0,  0.0,
+                               0.0,  0.0,  0.06, 0.0,  0.0,  0.0,  0.0,   0.0,   0.0,  0.0,  0.0,  0.0,  0.0,  0.0,  0.0,
+                               0.0,  0.0,  0.0,  0.03, 0.0,  0.0,  0.0,   0.0,   0.0,  0.0,  0.0,  0.0,  0.0,  0.0,  0.0,
+                               0.0,  0.0,  0.0,  0.0,  0.03, 0.0,  0.0,   0.0,   0.0,  0.0,  0.0,  0.0,  0.0,  0.0,  0.0,
+                               0.0,  0.0,  0.0,  0.0,  0.0,  0.02, 0.0,   0.0,   0.0,  0.0,  0.0,  0.0,  0.0,  0.0,  0.0,
+                               0.0,  0.0,  0.0,  0.0,  0.0,  0.0,  0.05,  0.0,   0.0,  0.0,  0.0,  0.0,  0.0,  0.0,  0.0,
+                               0.0,  0.0,  0.0,  0.0,  0.0,  0.0,  0.0,   0.02,  0.0,  0.0,  0.0,  0.0,  0.0,  0.0,  0.0,
+                               0.0,  0.0,  0.0,  0.0,  0.0,  0.0,  0.0,   0.0,   0.04, 0.0,  0.0,  0.0,  0.0,  0.0,  0.0,
+                               0.0,  0.0,  0.0,  0.0,  0.0,  0.0,  0.0,   0.0,   0.0,  0.01, 0.0,  0.0,  0.0,  0.0,  0.0,
+                               0.0,  0.0,  0.0,  0.0,  0.0,  0.0,  0.0,   0.0,   0.0,  0.0,  0.01, 0.0,  0.0,  0.0,  0.0,
+                               0.0,  0.0,  0.0,  0.0,  0.0,  0.0,  0.0,   0.0,   0.0,  0.0,  0.0,  0.1,  0.0,  0.0,  0.0,
+                               0.0,  0.0,  0.0,  0.0,  0.0,  0.0,  0.0,   0.0,   0.0,  0.0,  0.0,  0.0,  0.01, 0.0,  0.0,
+                               0.0,  0.0,  0.0,  0.0,  0.0,  0.0,  0.0,   0.0,   0.0,  0.0,  0.0,  0.0,  0.0,  0.01, 0.0,
+                               0.0,  0.0,  0.0,  0.0,  0.0,  0.0,  0.0,   0.0,   0.0,  0.0,  0.0,  0.0,  0.0,  0.0,  0.015]

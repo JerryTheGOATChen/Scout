@@ -1,0 +1,36 @@
+# colcon build output
+build/
+install/
+log/
+
+# cloned by scripts/setup_pi.sh (vcs import < scout.repos)
+third_party/
+
+# firmware build output
+firmware/scout_uno/.pio/
+firmware/**/build/
+
+# mission runs and saved maps
+runs/
+*.db3
+*.mcap
+
+# Python
+__pycache__/
+*.pyc
+
+# AI assistant files
+.claude/
+CLAUDE.md
+CLAUDE.local.md
+
+# personal notes (includes portfolio/resume text)
+docs/scout_guide.html
+
+# editors / OS
+.vscode/
+.idea/
+*.swp
+*~
+.DS_Store
+*.tar.gz

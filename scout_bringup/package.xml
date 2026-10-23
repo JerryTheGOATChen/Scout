@@ -1,0 +1,31 @@
+<?xml version="1.0"?>
+<?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
+<package format="3">
+  <name>scout_bringup</name>
+  <version>1.0.0</version>
+  <description>Launch files and configuration for the Scout exploration robot (real or simulated).</description>
+  <maintainer email="ogjeche3342@gmail.com">ogjec</maintainer>
+  <license>MIT</license>
+
+  <buildtool_depend>ament_cmake</buildtool_depend>
+  <exec_depend>scout_base</exec_depend>
+  <exec_depend>scout_description</exec_depend>
+  <exec_depend>scout_odometry</exec_depend>
+  <exec_depend>scout_hazards</exec_depend>
+  <exec_depend>scout_explore</exec_depend>
+  <exec_depend>scout_mission</exec_depend>
+  <exec_depend>scout_sim</exec_depend>
+  <exec_depend>robot_state_publisher</exec_depend>
+  <exec_depend>robot_localization</exec_depend>
+  <exec_depend>slam_toolbox</exec_depend>
+  <exec_depend>navigation2</exec_depend>
+  <exec_depend>nav2_common</exec_depend>
+  <exec_depend>twist_mux</exec_depend>
+  <exec_depend>foxglove_bridge</exec_depend>
+  <exec_depend>rplidar_ros</exec_depend>
+  <exec_depend>xacro</exec_depend>
+
+  <export>
+    <build_type>ament_cmake</build_type>
+  </export>
+</package>
