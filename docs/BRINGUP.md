@@ -13,21 +13,30 @@ computer. Every terminal on the Pi needs `source ~/elegoo_scout/install/setup.ba
 
 1. Flash **Ubuntu Server 24.04 LTS (64-bit)** with Raspberry Pi Imager; in its
    settings, set the hostname (`scout`), your Wi-Fi, a user and enable SSH.
-   (Ubuntu, not Raspberry Pi OS: ROS 2 Jazzy has binary packages for Ubuntu 24.04 arm64.)
+   (Ubuntu, not Raspberry Pi OS: ROS 2 Jazzy has binary packages for Ubuntu 24.04 arm64.
+   Imager lists newer Ubuntu releases first: it must say **24.04**.)
+   Ubuntu Server doesn't announce `scout.local`: find the Pi's IP on your
+   router (or scan for MAC prefix `2c:cf:67`), log in, and
+   `sudo apt install avahi-daemon`.
 2. Install ROS 2 Jazzy (ros-base is enough) following docs.ros.org, "Ubuntu (deb packages)".
+   If `apt` complains that `libzstd-dev` or `liblz4-dev` "Depends ... but ... is to be
+   installed", the image is missing the `noble-updates` source: add it to the
+   `Suites:` line in `/etc/apt/sources.list.d/ubuntu.sources`
+   (`Suites: noble noble-updates noble-backports`), then `sudo apt update`.
 3. Copy the code over from your PC (source only; the Pi builds its own),
-   then set up. Replace `ubuntu@scout.local` with your Pi's user and hostname or IP:
+   then set up. With a private GitHub repo, push straight to the Pi over SSH:
    ```bash
-   PC$ rsync -av --exclude build --exclude install --exclude log --exclude third_party \
-         ~/elegoo_scout/ ubuntu@scout.local:~/elegoo_scout/
+   Pi$ git init -b main ~/elegoo_scout && git -C ~/elegoo_scout config receive.denyCurrentBranch updateInstead
+   PC$ git remote add pi jerry@scout.local:elegoo_scout && git push pi main
    Pi$ cd ~/elegoo_scout && ./scripts/setup_pi.sh
    ```
-   (Or push the repo to GitHub and `git clone` it on the Pi.)
+   (`git push pi main` again whenever you change code on the PC. With a public
+   repo, `git clone` on the Pi works too.)
    It installs Nav2, slam_toolbox, robot_localization, twist_mux, Foxglove
    bridge and the build tools; gives you serial-port access; installs the
    udev rules; fetches the RPLIDAR driver with C1 support
-   (the apt one is too old); adds swap if the Pi has 4 GB; and builds
-   (15-25 min). Log out and back in, then reboot.
+   (the apt one is too old); adds swap on 2 and 4 GB Pis; and builds
+   (15-25 min, about twice that on a 2 GB Pi). Log out and back in, then reboot.
 
 **Check:** `ros2 pkg list | grep scout` lists 10 packages.
 
