@@ -56,17 +56,19 @@ echo "== memory check"
 MEM_MB=$(awk '/MemTotal/ {print int($2/1024)}' /proc/meminfo)
 SWAP_MB=$(awk '/SwapTotal/ {print int($2/1024)}' /proc/meminfo)
 echo "RAM ${MEM_MB} MB, swap ${SWAP_MB} MB"
-if [ $((MEM_MB + SWAP_MB)) -lt 6000 ]; then
-  echo "Less than 6 GB of RAM + swap: adding a 2 GB swap file so the C++ build can't run out."
-  if [ ! -f /swapfile ]; then
-    sudo fallocate -l 2G /swapfile && sudo chmod 600 /swapfile
-    sudo mkswap /swapfile && sudo swapon /swapfile
-    echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab
-  fi
+if [ $((MEM_MB + SWAP_MB)) -lt 6000 ] && [ ! -f /swapfile ]; then
+  SWAP_GB=$(( (6000 - MEM_MB - SWAP_MB + 1023) / 1024 ))
+  echo "Less than 6 GB of RAM + swap: adding a ${SWAP_GB} GB swap file so the C++ build can't run out."
+  sudo fallocate -l "${SWAP_GB}G" /swapfile && sudo chmod 600 /swapfile
+  sudo mkswap /swapfile && sudo swapon /swapfile
+  echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab
 fi
+# Each Nav2-heavy compile takes ~1 GB: on a 2 GB Pi build one package at a time
+WORKERS=2
+[ "$MEM_MB" -lt 3500 ] && WORKERS=1
 
-echo "== build (15-25 min on a Pi 5; tests are skipped on the robot)"
-MAKEFLAGS=-j2 colcon build --symlink-install --parallel-workers 2 \
+echo "== build (15-25 min on a Pi 5, longer with 2 GB; tests are skipped on the robot)"
+MAKEFLAGS=-j2 colcon build --symlink-install --parallel-workers "$WORKERS" \
   --cmake-args -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF
 
 if ! grep -q 'elegoo_scout/install/setup.bash' "$HOME/.bashrc"; then
