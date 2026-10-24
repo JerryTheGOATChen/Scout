@@ -82,8 +82,9 @@ load test. **Check:** `in_v` stays above 4.75 V and `throttled` stays `0x0`.
 ```bash
 Pi$ ros2 run scout_base scout_hw ir
 ```
-It samples the floor, your tape, and the car held 5 cm up, and prints the
-settings: `ir_dark_level` for V2/V3 kits, `ir_line_threshold` /
+It samples the floor, your tape (answer `n` if you won't use tape: then only
+drop-off detection is calibrated, which is all the robot needs), and the car
+held 5 cm up, and prints the settings: `ir_dark_level` for V2/V3 kits, `ir_line_threshold` /
 `ir_void_threshold` for V4. Put them in `hardware.yaml`.
 
 **Check (reflex):** with the car on the box, open a serial monitor at 115200
@@ -181,9 +182,10 @@ and stop (collision monitor), then go around once the hazard mapper marks it.
 
 ## Phase 9: the mission
 
-1. Lay the **dock strip**: 50-60 cm of 48 mm black tape. Place the car so its
+1. *Optional:* lay the **dock strip**: 50-60 cm of 48 mm black tape. Place the car so its
    line sensors sit on the front end of the strip and the strip runs straight
-   back under the car.
+   back under the car. Without it, the robot starts wherever you put it, comes
+   back to that spot using the map alone, and skips the docking and drift measurement.
 2. Clear stairs you don't want tested, or **stand by them**: the drop-off
    reflex works for straight-on approaches; see "What the line sensors can't
    catch" in docs/HARDWARE.md. The optional corner sensors close most of that gap.
@@ -192,8 +194,8 @@ and stop (collision monitor), then go around once the hazard mapper marks it.
    ```bash
    Pi$ ros2 launch scout_bringup bringup.launch.py
    ```
-   It rolls off the strip, explores until no reachable frontier is left (or 20
-   min), drives back, follows the strip onto the dock, and saves everything to
+   It rolls off the strip (if there is one), explores until no reachable frontier is left (or 20
+   min), drives back, follows the strip onto the dock (if there is one), and saves everything to
    `~/scout_maps/<date_time>/`: `map.pgm/.yaml`, the slam_toolbox pose graph,
    `hazards.yaml`, `mission_map.png` and `mission_report.yaml` (including how
    far SLAM drifted, measured against the dock).

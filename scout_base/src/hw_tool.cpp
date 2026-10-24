@@ -316,28 +316,42 @@ void cmdIr(Link & link)
     };
 
   const bool analog = link.hello->analog_ir;
+  const bool use_tape = ask("Will you use tape (dock strip, no-go lines)?"
+      " Without it only drop-offs are calibrated.", "yn") == 'y';
   const Sample floor_s = sample("on the floor it will explore (all three sensors over floor)");
-  const Sample tape_s = sample("with all three sensors over the dark tape you will use");
+  const Sample tape_s = use_tape ?
+    sample("with all three sensors over the dark tape you will use") : Sample{};
   const Sample air_s = sample("lifted 5 cm off the floor (the sensors see nothing)");
-  const int floor = hi(floor_s), tape_lo = lo(tape_s), tape_hi = hi(tape_s), air = lo(air_s);
   std::printf("\n");
   if (!analog) {
-    const auto f = set_of(floor_s), t = set_of(tape_s), a = set_of(air_s);
-    std::printf("digital levels: floor %s, tape %s, lifted %s\n", levels(f).c_str(),
-      levels(t).c_str(), levels(a).c_str());
-    if (f.size() == 1 && t.size() == 1 && f != t) {
-      const int dark = *t.begin();
-      std::printf("ir_dark_level: %d\n", dark);
-      if (a != std::set<int>{dark}) {
-        std::printf("warning: lifted did not read dark on every sensor, so a drop-off may go"
-          " unnoticed. Adjust the module potentiometers if it has them.\n");
-      }
-    } else {
-      std::printf("The floor and tape did not read cleanly. If the line module has"
-        " potentiometers, adjust them; or the floor may be too dark for IR.\n");
+    // Digital modules read tape and "nothing" alike: the lifted level is dark.
+    const auto f = set_of(floor_s), a = set_of(air_s);
+    std::printf("digital levels: floor %s, lifted %s\n", levels(f).c_str(), levels(a).c_str());
+    if (f.size() != 1 || a.size() != 1 || f == a) {
+      std::printf("The floor and lifted readings did not separate cleanly. If the line module"
+        " has potentiometers, adjust them; or the floor may be too dark for IR.\n");
+      return;
+    }
+    std::printf("ir_dark_level: %d\n", *a.begin());
+    if (use_tape && set_of(tape_s) != a) {
+      std::printf("warning: the tape did not read dark on every sensor, so the dock strip"
+        " and no-go lines may go unnoticed.\n");
     }
     return;
   }
+  const int floor = hi(floor_s), air = lo(air_s);
+  if (floor >= air) {
+    std::printf("Floor and lifted overlap: the sensors can't see a drop-off on this floor"
+      " (docs/BRINGUP.md, phase 2).\n");
+    return;
+  }
+  if (!use_tape) {
+    // line threshold = void threshold: nothing is ever classed as tape
+    const int v = (floor + air) / 2;
+    std::printf("ir_void_threshold: %d\nir_line_threshold: %d\n", v, v);
+    return;
+  }
+  const int tape_lo = lo(tape_s), tape_hi = hi(tape_s);
   if (floor >= tape_lo) {
     std::printf("Floor and tape overlap: this floor is too dark for tape boundaries."
       " Drop-off detection can still work:\n");
