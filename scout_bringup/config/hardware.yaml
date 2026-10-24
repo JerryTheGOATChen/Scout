@@ -28,7 +28,7 @@ base_bridge:
     yaw_ki: 3.0
 
     # Firmware settings, sent to the Uno on every connect (and when changed live)
-    motor_flags: 0               # CALIBRATE: `scout_hw wheels` prints this
+    motor_flags: 0               # measured on the V3 kit: both sides forward as wired
     watchdog_ms: 300
     ramp_pwm_per_s: 1500
     ir_reflex: true              # stop at drop-offs (keep this on!)

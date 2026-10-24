@@ -40,6 +40,12 @@ and a second view shows just the lidar from the robot's point of view
 WSL, Foxglove on Windows is the easy path; ROS 2 discovery between WSL and a
 Pi over Wi-Fi is painful.
 
+Power check: in a second terminal, `./scripts/power_log.sh power.csv` logs the
+supply voltage, the Pi's own power (USB devices come on top), CPU load and
+throttling once a second. The simulator (`bringup.launch.py mode:=sim`) runs
+the full SLAM + Nav2 + mission stack without the car, so it's a good worst-case
+load test. **Check:** `in_v` stays above 4.75 V and `throttled` stays `0x0`.
+
 ## Phase 1: firmware and wheels
 
 1. Unplug the kit's Bluetooth module. Flash the firmware (firmware/README.md),
@@ -196,9 +202,11 @@ Watch `/mission/status`. Pause any time: `ros2 topic pub --once /pause std_msgs/
 | Robot never moves; `base/state` flags show `FWD_BLOCKED` | line sensors see "dark": wrong `ir_dark_level`, dark floor, or it's on the dock strip (the mission handles that) |
 | Moves in `scout_hw` but not with ROS | something else holds the serial port; or `cmd_vel` isn't reaching base_bridge: `ros2 topic echo /cmd_vel` |
 | One side doesn't turn | `motor_flags` (phase 1) |
+| Only one wheel of a pair turns, the other hums or twitches; the board sometimes resets | the battery or motor wiring can't deliver the start-up current: re-seat the cells (stretched holder springs are common), tighten the L298N motor terminals (two wires share each screw), check the battery plug |
 | Map smeared or doubled | lidar mount wobbles; lidar not centered; `lidar: yaw` wrong; driving too fast while turning |
 | Nav2 "Failed to make progress" | motor model too weak (phase 5), or deadband too low: the wheels get PWM but don't turn |
 | Phantom obstacles in front | sonar pointing at the floor (tilt it up a few degrees) or `servo_center` off |
 | `/dev/rplidar` missing | the Uno and lidar adapter use the same USB chip: match on `KERNELS` (USB port path) in the udev rule instead of IDs |
 | Pi reboots when motors start | Pi powered from the motor battery: use the power bank |
 | The USB link to the UNO drops (`no hello`, device re-appears) as soon as the sonar starts sweeping | the car's batteries are off, so the servo runs off the USB port and browns out the board: switch the batteries on |
+| (Developing on Windows/WSL) the serial link stops after a couple of seconds, even with the motors off | usbipd passthrough drops the HT42B534's link; the board is fine. Test from Windows on the COM port, or on the Pi |
