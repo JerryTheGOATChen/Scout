@@ -23,8 +23,8 @@ sudo apt install -y \
   libyaml-cpp-dev zlib1g-dev python3-vcstool python3-colcon-common-extensions \
   python3-rosdep git
 
-echo "== serial port access for $USER"
-sudo usermod -aG dialout "$USER"
+echo "== serial port (dialout) and vcgencmd (video) access for $USER"
+sudo usermod -aG dialout,video "$USER"
 
 echo "== udev rules (/dev/rplidar, /dev/elegoo)"
 sudo cp "$REPO/scripts/99-scout.rules" /etc/udev/rules.d/
