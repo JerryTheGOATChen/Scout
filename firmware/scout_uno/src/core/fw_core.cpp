@@ -617,7 +617,7 @@ void Core::sendTelemetry()
   unsigned cls = 0;
   for (uint8_t i = 0; i < kNumIr; ++i) {cls |= (unsigned)ir_class_[i] << (2 * i);}
   const unsigned vbat = features_.has_vbat ? (unsigned)(vbat_filt_ / 16u) : 0u;
-  char buf[80];
+  char buf[96];  // longest real line is ~63 chars; sized for the types so GCC can prove it fits
   snprintf(
     buf, sizeof(buf), "T,%lu,%u,%u,%u,%u,%u,%u,%u,%d,%d,%u", (unsigned long)now_,
     (unsigned)ir_raw_[0], (unsigned)ir_raw_[1], (unsigned)ir_raw_[2], (unsigned)ir_raw_[3],
