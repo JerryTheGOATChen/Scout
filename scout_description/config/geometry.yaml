@@ -29,7 +29,7 @@ lidar:                 # center of the RPLIDAR C1, at the height of its scan pla
   x: -0.010
   y: 0.0
   z: 0.170
-  yaw: 0.0             # 3.14159 if things in front show up behind (docs/BRINGUP.md)
+  yaw: 3.14159         # measured: the C1 mounted with its 0° facing the back of the car
 
 imu:                   # the chip; roll/pitch/yaw = how the board is mounted
   x: 0.0
