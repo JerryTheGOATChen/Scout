@@ -13,3 +13,6 @@ SUBSYSTEM=="tty", ATTRS{idVendor}=="2a03", ATTRS{idProduct}=="0043", SYMLINK+="e
 SUBSYSTEM=="tty", ATTRS{idVendor}=="1a86", ATTRS{idProduct}=="7523", SYMLINK+="elegoo", MODE="0666"
 # ...or a Holtek HT42B534 USB chip (some ELEGOO UNO R3 boards; shows up as /dev/ttyACM*)
 SUBSYSTEM=="tty", ATTRS{idVendor}=="04d9", ATTRS{idProduct}=="b534", SYMLINK+="elegoo", MODE="0666"
+# This chip stops sending after its port is reopened; the serial code resets it
+# over USB before each open, which needs access to the USB device node.
+SUBSYSTEM=="usb", ENV{DEVTYPE}=="usb_device", ATTR{idVendor}=="04d9", ATTR{idProduct}=="b534", MODE="0666"
