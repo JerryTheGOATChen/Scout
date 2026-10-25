@@ -220,4 +220,4 @@ Watch `/mission/status`. Pause any time: `ros2 topic pub --once /pause std_msgs/
 | `/dev/rplidar` missing | the Uno and lidar adapter use the same USB chip: match on `KERNELS` (USB port path) in the udev rule instead of IDs |
 | Pi reboots when motors start | Pi powered from the motor battery: use the power bank |
 | The USB link to the UNO drops (`no hello`, device re-appears) as soon as the sonar starts sweeping | the car's batteries are off, so the servo runs off the USB port and browns out the board: switch the batteries on |
-| (Developing on Windows/WSL) the serial link stops after a couple of seconds, even with the motors off | usbipd passthrough drops the HT42B534's link; the board is fine. Test from Windows on the COM port, or on the Pi |
+| The UNO answers once, then `no reply from the Uno` on every later run | its Holtek HT42B534 USB chip stops sending after the port is reopened. The serial code resets it over USB before each open, which needs the `usb` line in `scripts/99-scout.rules` installed (`setup_pi.sh` does it). By hand: unplug and replug the UNO |
