@@ -38,7 +38,7 @@ ament_target_dependencies(sim_node rclcpp builtin_interfaces geometry_msgs nav_m
 add_executable(evaluate src/evaluate.cpp)
 target_link_libraries(evaluate sim_world yaml-cpp)
 ament_target_dependencies(evaluate rclcpp nav_msgs sensor_msgs std_msgs tf2_ros
-  scout_interfaces)
+  scout_interfaces visualization_msgs geometry_msgs)
 
 add_executable(odom_check src/odom_check.cpp)
 ament_target_dependencies(odom_check rclcpp geometry_msgs nav_msgs std_msgs)

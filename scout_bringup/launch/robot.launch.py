@@ -34,6 +34,9 @@ def setup(context):
     # sim: everything runs on the simulator's /clock (a jumpy wall clock can't hurt it)
     sim_time = {'use_sim_time': mode == 'sim'}
     imu = LaunchConfiguration('imu').perform(context).lower() == 'true'
+    # mirrors: the lidar driver publishes scan_raw, mirror_filter turns it into scan
+    mirrors = LaunchConfiguration('mirrors').perform(context).lower() == 'true'
+    lidar_out = [('scan', 'scan_raw')] if mirrors else []
     # the EKF fuses the gyro's yaw rate only when there is one
     ekf_imu = {
         'imu0': '/imu/data',
@@ -65,7 +68,8 @@ def setup(context):
         nodes += [
             # restart if the lidar isn't plugged in yet or the USB link drops
             Node(package='rplidar_ros', executable='rplidar_node', name='rplidar_node',
-                 parameters=[hw], output='screen', respawn=True, respawn_delay=3.0),
+                 parameters=[hw], remappings=lidar_out, output='screen', respawn=True,
+                 respawn_delay=3.0),
             # it reconnects to the Uno by itself; this only covers a crash
             Node(package='scout_base', executable='base_bridge', name='base_bridge',
                  parameters=[hw], output='screen', respawn=True, respawn_delay=2.0),
@@ -80,6 +84,7 @@ def setup(context):
                                  world + '.yaml')
         nodes += [
             Node(package='scout_sim', executable='sim_node', name='scout_sim', output='screen',
+                 remappings=lidar_out,
                  parameters=[{
                      'world_file': world,
                      'geometry_file': geometry,
@@ -95,6 +100,9 @@ def setup(context):
         ]
     else:
         raise RuntimeError(f'mode must be real or sim, not {mode!r}')
+    if mirrors:
+        nodes.append(Node(package='scout_hazards', executable='mirror_filter',
+                          name='mirror_filter', parameters=[sim_time], output='screen'))
     return nodes
 
 
@@ -112,6 +120,9 @@ def generate_launch_description():
                               description='sim: fit the optional corner drop sensors'),
         DeclareLaunchArgument('dock', default_value='true',
                               description='sim: lay a dock strip under the start position'),
+        DeclareLaunchArgument('mirrors', default_value='false',
+                              description='find mirrors with sonar + lidar and keep the fake'
+                                          ' rooms behind them out of the scan'),
         DeclareLaunchArgument('imu', default_value='false',
                               description='the robot has an I2C IMU (the stock V2/V3 car does'
                                           ' not); in sim, simulate one'),

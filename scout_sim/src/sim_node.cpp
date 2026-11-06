@@ -116,6 +116,8 @@ public:
     // residual bias after imu_node's startup calibration (the raw chip's is ~10x)
     const double gyro_bias = declare_parameter("gyro_bias", 0.0008);
     sonar_fov_ = declare_parameter("sonar_fov", 0.26);
+    mirror_direct_cos_ = declare_parameter("mirror_direct_cos", 0.9986);  // within ~3 deg
+    mirror_direct_prob_ = declare_parameter("mirror_direct_prob", 0.5);
     const int seed = static_cast<int>(declare_parameter("seed", 1));
     // the "true" motors: deliberately not what base_bridge assumes
     m_.left_deadband = declare_parameter("true_left_deadband", 55.0);
@@ -518,13 +520,22 @@ private:
       const TruePose p = poseAt(t_start + (n - 1 - i) * scan_time / (n - 1));
       const Point o = toWorld(lidar_x_, lidar_y_, p.x, p.y, p.th);
       const double a = p.th + lidar_yaw_ + angle_min + i * inc;
-      const RayHit hit = raycast(o.x, o.y, a, world_->lidar_segs, lidar_max_);
+      const LidarHit hit = world_->lidarRay(o.x, o.y, a, lidar_max_);
       double r = hit.range;
       double grazing = 0.0;  // 0 head-on, 1 parallel to the surface
       if (hit.index >= 0) {
         const Segment & sg = world_->lidar_segs[hit.index];
         const double ex = sg.x2 - sg.x1, ey = sg.y2 - sg.y1;
-        grazing = 1.0 - std::abs(std::cos(a) * ey - std::sin(a) * ex) / std::hypot(ex, ey);
+        grazing = 1.0 - std::abs(std::cos(hit.last_angle) * ey - std::sin(hit.last_angle) * ex) /
+          std::hypot(ex, ey);
+      }
+      // Nearly head-on, some light scatters straight back off the glass
+      // (dust, the silvering): the true surface, now and then.
+      if (hit.bounces > 0 && hit.first_cos > mirror_direct_cos_ &&
+        uni(rng_) < mirror_direct_prob_)
+      {
+        r = hit.first_mirror;
+        grazing = 0.0;
       }
       r = std::isfinite(r) ? r + gauss(1.0) * (lidar_noise_ + 0.004 * r) : kInf;
       // returns go missing now and then, more often off grazing surfaces
@@ -535,7 +546,8 @@ private:
       msg.ranges[i] = static_cast<float>(r);
       // whole numbers 1..63, like the C1's quality >> 2
       msg.intensities[i] = std::isfinite(r) ? static_cast<float>(std::round(std::clamp(
-          55.0 / (1.0 + 1.5 * r) * (1.0 - 0.6 * grazing) + gauss(2.0), 1.0, 63.0))) : 0.0f;
+          55.0 / (1.0 + 1.5 * r) * (1.0 - 0.6 * grazing) * (hit.bounces > 0 ? 0.7 : 1.0) +
+          gauss(2.0), 1.0, 63.0))) : 0.0f;
     }
     msg.header.stamp = stamp(t_start);
     msg.header.frame_id = "laser";
@@ -637,6 +649,7 @@ private:
     const World & w = *world_;
     add("walls", w.wall_segs, {0.2f, 0.2f, 0.2f, 1.0f}, 0.04, 0.2);
     add("glass", w.glass_segs, {0.3f, 0.8f, 1.0f, 1.0f}, 0.05, 0.2);
+    add("mirrors", w.mirror_segs, {1.0f, 0.2f, 0.8f, 1.0f}, 0.05, 0.2);
     add("low_obstacles", w.low_segs, {0.6f, 0.4f, 0.2f, 1.0f}, 0.04, 0.05);
     std::vector<Segment> cliff_segs, tape_segs;
     for (const auto & poly : w.cliffs) {
@@ -657,6 +670,7 @@ private:
   bool corner_ir_, has_vbat_ = false, imu_ = false;
   std::string pty_link_;
   double rate_, lidar_rate_, lidar_noise_, lidar_max_, imu_rate_, sonar_fov_;
+  double mirror_direct_cos_, mirror_direct_prob_;
   int beams_;
   TrueMotors m_;
 

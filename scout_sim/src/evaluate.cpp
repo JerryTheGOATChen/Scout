@@ -34,6 +34,7 @@
 #include "scout_interfaces/msg/mission_status.hpp"
 #include "scout_sim/world.hpp"
 #include "sensor_msgs/msg/point_cloud2.hpp"
+#include "visualization_msgs/msg/marker.hpp"
 #include "sensor_msgs/point_cloud2_iterator.hpp"
 #include "std_msgs/msg/string.hpp"
 #include "tf2_ros/buffer.h"
@@ -159,6 +160,10 @@ public:
             }
           }
         }));
+    subs_.push_back(create_subscription<visualization_msgs::msg::Marker>(
+        "mirrors/markers", latched, [this](visualization_msgs::msg::Marker::ConstSharedPtr m) {
+          mirrors_found_ = m->points;
+        }));
     subs_.push_back(create_subscription<scout_interfaces::msg::MissionStatus>(
         "mission/status", latched,
         [this](scout_interfaces::msg::MissionStatus::ConstSharedPtr m) {mission_ = m;}));
@@ -212,6 +217,7 @@ public:
     r["final_pose_vs_start"] = finalVsStart();
     r["coverage"] = coverage();
     r["hazards"] = hazardScore();
+    r["mirrors"] = mirrorScore();
     YAML::Node safety;
     for (const char * k : {"collisions", "contact_s", "fell"}) {
       safety[k] = stats_[k] ? stats_[k] : YAML::Node();
@@ -390,6 +396,84 @@ private:
     return out;
   }
 
+  // Each real mirror against the closest one found, plus free space mapped
+  // outside the building: the fake rooms behind wall mirrors.
+  YAML::Node mirrorScore() const
+  {
+    const World & w = *world_;
+    YAML::Node out;
+    const auto & a = align_ ? *align_ : start_;
+    const double c = std::cos(a[2]), s = std::sin(a[2]);
+    std::vector<Segment> found;  // in the world's frame
+    for (size_t i = 0; i + 1 < mirrors_found_.size(); i += 2) {
+      const auto & p = mirrors_found_[i];
+      const auto & q = mirrors_found_[i + 1];
+      found.push_back({a[0] + c * p.x - s * p.y, a[1] + s * p.x + c * p.y,
+          a[0] + c * q.x - s * q.y, a[1] + s * q.x + c * q.y});
+    }
+    std::vector<bool> matched(found.size(), false);
+    YAML::Node per(YAML::NodeType::Sequence);
+    for (const auto & m : w.mirror_segs) {
+      const double mx = 0.5 * (m.x1 + m.x2), my = 0.5 * (m.y1 + m.y2);
+      const double len = std::hypot(m.x2 - m.x1, m.y2 - m.y1);
+      const double ux = (m.x2 - m.x1) / len, uy = (m.y2 - m.y1) / len;
+      YAML::Node row;
+      int best = -1;
+      double best_d = false_mirror_radius_;
+      for (size_t i = 0; i < found.size(); ++i) {
+        const double d = minDist(0.5 * (found[i].x1 + found[i].x2),
+            0.5 * (found[i].y1 + found[i].y2), {m});
+        if (d < best_d) {
+          best_d = d;
+          best = static_cast<int>(i);
+        }
+      }
+      row["found"] = best >= 0;
+      if (best >= 0) {
+        matched[best] = true;
+        const Segment & f = found[best];
+        const double fl = std::hypot(f.x2 - f.x1, f.y2 - f.y1);
+        const double fa = (f.x1 - mx) * uy - (f.y1 - my) * ux;
+        const double fb = (f.x2 - mx) * uy - (f.y2 - my) * ux;
+        row["plane_error_m"] = num(0.5 * (std::abs(fa) + std::abs(fb)), 3);
+        row["angle_error_deg"] = num(180.0 / M_PI * std::abs(std::asin(std::clamp(
+          (fa - fb) / std::max(fl, 1e-3), -1.0, 1.0))), 2);
+        row["true_width_m"] = num(len, 2);
+        row["found_width_m"] = num(fl, 2);
+      }
+      per.push_back(row);
+    }
+    out["real"] = per;
+    out["false_mirrors"] = static_cast<int>(std::count(matched.begin(), matched.end(), false));
+
+    double phantom = 0.0;
+    if (grid_) {
+      double xmin = 1e9, xmax = -1e9, ymin = 1e9, ymax = -1e9;
+      for (const auto & sg : w.wall_segs) {
+        xmin = std::min({xmin, sg.x1, sg.x2});
+        xmax = std::max({xmax, sg.x1, sg.x2});
+        ymin = std::min({ymin, sg.y1, sg.y2});
+        ymax = std::max({ymax, sg.y1, sg.y2});
+      }
+      const auto & g = *grid_;
+      const double res = g.info.resolution;
+      for (unsigned j = 0; j < g.info.height; ++j) {
+        for (unsigned i = 0; i < g.info.width; ++i) {
+          const int v = g.data[static_cast<size_t>(j) * g.info.width + i];
+          if (v < 0 || v > 25) {continue;}
+          const double px = g.info.origin.position.x + (i + 0.5) * res;
+          const double py = g.info.origin.position.y + (j + 0.5) * res;
+          const double x = a[0] + c * px - s * py, y = a[1] + s * px + c * py;
+          if (x < xmin - 0.15 || x > xmax + 0.15 || y < ymin - 0.15 || y > ymax + 0.15) {
+            phantom += res * res;
+          }
+        }
+      }
+    }
+    out["free_m2_outside_building"] = num(phantom, 2);
+    return out;
+  }
+
   // Where the robot really ended up, in its start frame (docking accuracy).
   YAML::Node finalVsStart() const
   {
@@ -406,7 +490,8 @@ private:
 
   std::unique_ptr<World> world_;
   std::string out_;
-  double max_s_, found_radius_, false_radius_;
+  double max_s_, found_radius_, false_radius_, false_mirror_radius_{0.5};
+  std::vector<geometry_msgs::msg::Point> mirrors_found_;
   std::array<double, 3> start_;
   std::optional<std::array<double, 3>> align_;  // world <- map, fixed at the first sample
   std::optional<std::array<double, 3>> truth_, start_truth_;

@@ -3,6 +3,8 @@
 // The point of the worlds is the things a 2D lidar misses:
 //   walls, boxes     lidar + sonar see them, the robot hits them
 //   glass            sonar sees it, the lidar looks straight through
+//   mirrors          sonar echoes off the surface, the lidar's beam bounces and
+//                    returns from whatever is reflected
 //   low_obstacles    below the lidar's scan plane: sonar sees them, lidar doesn't
 //   cliffs           holes in the floor (stairs down): only the line sensors notice
 //   tape             dark tape on the floor: only the line sensors notice
@@ -10,6 +12,7 @@
 #define SCOUT_SIM__WORLD_HPP_
 
 #include <array>
+#include <limits>
 #include <optional>
 #include <string>
 #include <vector>
@@ -61,6 +64,17 @@ bool segmentsIntersect(const std::vector<Segment> & a, const std::vector<Segment
 // Inside a straight tape strip with square-cut ends.
 bool onStrip(double px, double py, const Point & a, const Point & b, double width);
 
+// Where a lidar beam ended up, after any bounces off mirrors.
+struct LidarHit
+{
+  double range{std::numeric_limits<double>::infinity()};  // total path: what the lidar reports
+  int index{-1};            // the surface it ended on, in lidar_segs
+  double last_angle{0.0};   // the beam's direction on its last leg
+  int bounces{0};
+  double first_cos{0.0};    // on the first mirror: |cos| between beam and normal
+  double first_mirror{0.0};  // the range of that mirror's surface
+};
+
 class World
 {
 public:
@@ -73,6 +87,7 @@ public:
 
   Surface floorAt(double x, double y) const;
   double lidar(double ox, double oy, double angle, double max_range) const;
+  LidarHit lidarRay(double ox, double oy, double angle, double max_range) const;
   // Shortest echo across the beam. Surfaces hit at a grazing angle reflect
   // the sound away (no echo), like a real HC-SR04.
   std::optional<double> sonar(double ox, double oy, double heading, double fov,
@@ -82,7 +97,7 @@ public:
 
   std::string name;
   std::array<double, 3> start;  // x, y, yaw (deg)
-  std::vector<Segment> wall_segs, glass_segs, low_segs;
+  std::vector<Segment> wall_segs, glass_segs, low_segs, mirror_segs;
   std::vector<Segment> lidar_segs, sonar_segs, solid_segs;
   std::vector<Polygon> box_polys, low_polys, cliffs;
   std::vector<Tape> tape;

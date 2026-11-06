@@ -139,6 +139,10 @@ World::World(const std::string & path)
     const auto s = polylineSegments(points(pl));
     glass_segs.insert(glass_segs.end(), s.begin(), s.end());
   }
+  for (const auto & pl : d["mirrors"]) {
+    const auto s = polylineSegments(points(pl));
+    mirror_segs.insert(mirror_segs.end(), s.begin(), s.end());
+  }
   for (const auto & poly : d["low_obstacles"]) {
     low_polys.push_back(points(poly));
     const auto s = polylineSegments(low_polys.back(), true);
@@ -152,6 +156,7 @@ World::World(const std::string & path)
   sonar_segs = wall_segs;
   sonar_segs.insert(sonar_segs.end(), glass_segs.begin(), glass_segs.end());
   sonar_segs.insert(sonar_segs.end(), low_segs.begin(), low_segs.end());
+  sonar_segs.insert(sonar_segs.end(), mirror_segs.begin(), mirror_segs.end());
   solid_segs = sonar_segs;
 }
 
@@ -179,7 +184,41 @@ Surface World::floorAt(double x, double y) const
 
 double World::lidar(double ox, double oy, double angle, double max_range) const
 {
-  return raycast(ox, oy, angle, lidar_segs, max_range).range;
+  return lidarRay(ox, oy, angle, max_range).range;
+}
+
+LidarHit World::lidarRay(double ox, double oy, double angle, double max_range) const
+{
+  LidarHit out;
+  double travelled = 0.0;
+  for (int leg = 0; leg < 3; ++leg) {
+    const double left = max_range - travelled;
+    const RayHit wall = raycast(ox, oy, angle, lidar_segs, left);
+    const RayHit mirror = raycast(ox, oy, angle, mirror_segs, left);
+    out.last_angle = angle;
+    if (mirror.index < 0 || mirror.range >= wall.range) {
+      if (wall.index >= 0) {
+        out.range = travelled + wall.range;
+        out.index = wall.index;
+      }
+      return out;
+    }
+    const Segment & m = mirror_segs[mirror.index];
+    const double seg_angle = std::atan2(m.y2 - m.y1, m.x2 - m.x1);
+    if (out.bounces == 0) {
+      out.first_cos = std::abs(std::sin(angle - seg_angle));
+      out.first_mirror = mirror.range;
+    }
+    ++out.bounces;
+    travelled += mirror.range;
+    ox += mirror.range * std::cos(angle);
+    oy += mirror.range * std::sin(angle);
+    angle = 2.0 * seg_angle - angle;
+    // step off the glass so the next leg doesn't hit it again
+    ox += 1e-6 * std::cos(angle);
+    oy += 1e-6 * std::sin(angle);
+  }
+  return out;  // lost between facing mirrors: no return
 }
 
 std::optional<double> World::sonar(double ox, double oy, double heading, double fov,

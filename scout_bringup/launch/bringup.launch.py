@@ -38,6 +38,7 @@ def generate_launch_description():
         DeclareLaunchArgument('corner_sensors', default_value='false'),
         DeclareLaunchArgument('dock', default_value='true'),
         DeclareLaunchArgument('imu', default_value='false'),
+        DeclareLaunchArgument('mirrors', default_value='false'),
         DeclareLaunchArgument('mission', default_value='true'),
         DeclareLaunchArgument('hazard_file', default_value=''),
         DeclareLaunchArgument('foxglove', default_value='true'),
@@ -50,7 +51,8 @@ def generate_launch_description():
     sim_time = {'use_sim_time': LaunchConfiguration('use_sim_time')}
     return LaunchDescription(args + [
         include('robot.launch.py', mode='mode', geometry='geometry', world='world',
-                profile='profile', corner_sensors='corner_sensors', dock='dock', imu='imu'),
+                profile='profile', corner_sensors='corner_sensors', dock='dock', imu='imu',
+                mirrors='mirrors'),
         include('slam.launch.py', use_sim_time='use_sim_time'),
         # Nav2's servers come up now; nav_starter activates them once SLAM's
         # map -> odom transform exists
