@@ -10,7 +10,7 @@ How the robot is put together, why, and what broke along the way.
 | Uno: 16 MHz, 2 KB RAM, no ROS | It runs a small firmware with a text protocol, not micro-ROS. It does only what must be fast or must survive the Pi crashing. |
 | V2/V3 line sensors are **digital** | Black tape and a drop-off read the same, so both are treated as no-go. (V4's analog sensors can tell them apart, and the code does when it can.) |
 | Line sensors 3.6 cm wide, wheels 12.5 cm apart | Steep-angle approaches to a drop-off reach a wheel before a sensor. The geometry and the $2 fix are in docs/HARDWARE.md. |
-| 2D lidar at 17 cm | Blind to drop-offs, glass and anything lower than 17 cm. That's the gap the line sensors and the sonar fill. |
+| 2D lidar at 13 cm | Blind to drop-offs, glass and anything lower than 13 cm. That's the gap the line sensors and the sonar fill. |
 | Raspberry Pi 5 | Enough for slam_toolbox + Nav2 (RPP controller, not MPPI) + the custom nodes, all in C++. |
 | Developed on WSL2 | Its wall clock steps back by up to a second. The simulator runs on its own clock (`/clock`). |
 

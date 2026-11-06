@@ -26,10 +26,10 @@ footprint:             # outline Nav2 keeps clear of obstacles: include the whee
   x_offset: 0.005      # center of the outline relative to base_footprint
 
 lidar:                 # center of the RPLIDAR C1, at the height of its scan plane
-  x: -0.010
+  x: -0.067            # measured: 67 mm behind the middle
   y: 0.0
-  z: 0.170
-  yaw: 3.14159         # measured: the C1 mounted with its 0° facing the back of the car
+  z: 0.130             # measured base 105 mm off the floor + ~25 mm to the scan plane
+  yaw: 3.14159         # measured: C1 mounted backwards (cable out the front), its 0° faces the back
 
 imu:                   # the chip; roll/pitch/yaw = how the board is mounted
   x: 0.0

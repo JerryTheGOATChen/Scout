@@ -2,7 +2,7 @@
 
 **Autonomous frontier exploration on a $60 robot-car kit, with a Raspberry Pi 5 and an RPLIDAR C1, that also remembers the hazards a 2D lidar is blind to: stairs going down, glass, things below the scan plane, and tape lines you put on the floor.**
 
-A 2D lidar sees a horizontal slice of the world 17 cm above the floor. It looks
+A 2D lidar sees a horizontal slice of the world 13 cm above the floor. It looks
 straight over a stairwell (open floor, as far as it knows), straight through a
 glass door, and over a shoe. Scout uses the cheap sensors that came in the kit
 to cover those gaps, and keeps what they find:
